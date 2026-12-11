@@ -8,4 +8,4 @@ Example: `python3 capstone/casebook.py --db /tmp/capstone-demo.sqlite open --act
 
 Workflow: open → triaged → approved → contained → recovered → verified → closed. Approval is a mentor role in the future authenticated service; SOC verifies recovery. Every transition requires evidence. Do not store secrets in evidence fields. Cases are local and not synchronized between users.
 
-Production design gate: SSO and server-enforced roles, approved AWS Systems Manager documents scoped to the single lab instance, immutable external audit, recovery snapshots and safety review. No live response action is executed by this prototype.
+Native identity and incident coordination are now staged in portal.py and manage.py; see NATIVE_AUTH.md. No AWS IAM or Systems Manager dependency. Mentor-controlled SSH handles approved maintenance independently of the portal. Server-enforced roles, protected external audit, recovery snapshots and live validation are release requirements. No remote response action is executed by either prototype.
