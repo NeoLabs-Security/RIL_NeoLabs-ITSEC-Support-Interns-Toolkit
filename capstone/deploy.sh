@@ -19,10 +19,10 @@ fi
 sudo -n install -d -o root -g root -m 0755 /opt/neolabs-portal
 sudo -n install -d -o neolabs-portal -g neolabs-portal -m 0700 /var/lib/neolabs-portal
 sudo -n install -d -o root -g root -m 0700 /etc/neolabs-portal
-for f in portal.py manage.py test_portal.py requirements.txt; do sudo -n install -o root -g root -m 0644 "$f" "/opt/neolabs-portal/$f"; done
+for f in portal.py manage.py test_portal.py requirements.txt health.py test_health.py import_health.py; do sudo -n install -o root -g root -m 0644 "$f" "/opt/neolabs-portal/$f"; done
 sudo -n python3 -m venv /opt/neolabs-portal/venv
 sudo -n /opt/neolabs-portal/venv/bin/python -m pip install -r /opt/neolabs-portal/requirements.txt
-(cd /opt/neolabs-portal && sudo -n -u neolabs-portal /opt/neolabs-portal/venv/bin/python -B -m unittest -v test_portal)
+(cd /opt/neolabs-portal && sudo -n -u neolabs-portal /opt/neolabs-portal/venv/bin/python -B -m unittest -v test_portal test_health)
 if ! sudo -n test -f /etc/neolabs-portal/portal.env; then
   secret=$(openssl rand -hex 48)
   printf 'CAPSTONE_SECRET=%s\nCAPSTONE_DB=/var/lib/neolabs-portal/portal.sqlite\n' "$secret" | sudo -n tee /etc/neolabs-portal/portal.env >/dev/null
