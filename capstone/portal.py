@@ -2,6 +2,7 @@
 import os, re, secrets, sqlite3, time, uuid
 from datetime import datetime, timezone
 from pathlib import Path
+from health import load as load_health
 from flask import Flask, abort, g, jsonify, redirect, render_template_string, request, session, url_for
 from werkzeug.security import generate_password_hash, check_password_hash
 
@@ -99,7 +100,7 @@ def create_app():
         cases=[]
         if role!="red":
             with db() as d: cases=[dict(x) for x in d.execute("SELECT * FROM cases ORDER BY rowid DESC LIMIT 200")]
-        return render_template_string(HOME,role=role,user=g.user["username"],csrf=token(),cases=cases,nexts=NEXT)
+        return render_template_string(HOME,role=role,user=g.user["username"],csrf=token(),cases=cases,nexts=NEXT,health=load_health(path) if role in ("soc","itops","mentor") else [])
     @app.post("/cases")
     def open_case():
         require("soc"); csrf()
@@ -141,7 +142,7 @@ STYLE="<style>body{font:16px system-ui;max-width:860px;margin:3rem auto;padding:
 LOGIN=STYLE+"""<title>NeoLabs login</title><h1>Operation Silent Signal</h1><section><h2>Individual sign-in</h2><p>{{error}}</p><form method=post><input type=hidden name=csrf value="{{csrf}}"><label>Username<input name=username autocomplete=username required></label><label>Password<input type=password name=password autocomplete=current-password required></label><button>Sign in</button></form></section>"""
 HOME=STYLE+"""<title>NeoLabs incident centre</title><h1>Operation Silent Signal</h1><p>{{user}} · {{role}}</p><form action="/logout" method=post><input type=hidden name=csrf value="{{csrf}}"><button>Sign out</button></form>
 {% if role == 'red' %}<section><h2>Exercise access</h2><p>Offline exercise materials only. No live C2 credentials or target access are issued here.</p></section>{% else %}
-<h2>Incident queue</h2><p>State changes document approved work; this portal never executes host commands.</p>
+<section><h2>Infrastructure health</h2><p>Mentor-imported snapshots; not live remote monitoring. Stale after 15 minutes.</p>{% for h in health %}<article><strong>{{h.role}} — {{h.status}}</strong>{% if h.observed_at %}<p>Observed: {{h.observed_at}} UTC | Age: {{h.age_seconds}}s</p><p>Free disk: {{h.disk_free_gib}} GiB | RAM available: {{h.memory_available_mib}} / {{h.memory_total_mib}} MiB</p>{% for name,active in h.services.items() %}<p>{{name}}: {{"active" if active else "inactive"}}</p>{% endfor %}{% endif %}</article>{% endfor %}</section><h2>Incident queue</h2><p>State changes document approved work; this portal never executes host commands.</p>
 {% if role == 'soc' %}<section><form action="/cases" method=post><input type=hidden name=csrf value="{{csrf}}"><label>Incident title<input name=title maxlength=200 required></label><label>Evidence reference<textarea name=evidence maxlength=2000 required></textarea></label><button>Escalate to IT Support</button></form></section>{% endif %}
 {% for c in cases %}<article><h3>{{c.title}}</h3><p>{{c.state}}</p><a href="/cases/{{c.id}}">Evidence and history (JSON)</a>
 {% if c.state in nexts and nexts[c.state][1]==role %}<form method=post action="/cases/{{c.id}}/advance"><input type=hidden name=csrf value="{{csrf}}"><input type=hidden name=state value="{{nexts[c.state][0]}}"><label>Evidence / approval reference<textarea name=evidence required maxlength=2000></textarea></label><button>Record {{nexts[c.state][0]}}</button></form>{% endif %}</article>{% else %}<p>No incidents yet.</p>{% endfor %}{% endif %}"""
