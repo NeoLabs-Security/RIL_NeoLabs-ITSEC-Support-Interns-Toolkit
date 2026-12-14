@@ -1,3 +1,6 @@
+## Live fallback scope
+Contain only the confirmed harmless training process and its active copy. The clean source copy remains for training. See MENTOR_LIVE_RELEASE.md for the supervised request workflow. Actual containment still requires mentor approval and local execution; student IT Support handles triage, evidence and verification.
+
 # Operation Silent Signal — endpoint containment revision
 ## Responsibilities
 SOC identifies a registered executable or related suspicious endpoint event and escalates with native alert:ID, SHA256, PID, executable and UTC. IT reviews evidence, captures diag:UUID, checks impact, requests bounded response and records actual outcome. The mentor alone verifies approval and executes the local defensive helper. The existing portal never executes commands and does not technically bind approval to helper execution; this is a manual control. No arbitrary remote termination.
