@@ -20,7 +20,8 @@ if ! sudo -n test -e "$state/tls.crt" && ! sudo -n test -e "$state/tls.key"; the
  sudo -n -u neolabs-portal openssl req -x509 -newkey rsa:3072 -nodes -days 30 -subj "/CN=$ip" -addext "subjectAltName=IP:$ip" -keyout "$state/tls.key" -out "$state/tls.crt"
 fi
 sudo -n openssl x509 -in "$state/tls.crt" -noout -checkip "$ip"
-sudo -n install -o root -g root -m 0644 health_ingest.py /opt/neolabs-portal/health_ingest.py
+sudo -n install -o root -g root -m 0644 health_ingest.py test_health_ingest.py /opt/neolabs-portal/
+(cd /opt/neolabs-portal && sudo -n -u neolabs-portal /opt/neolabs-portal/venv/bin/python -B -m unittest -v test_health_ingest)
 sudo -n tee /etc/systemd/system/neolabs-health-ingest.service >/dev/null <<'UNIT'
 [Unit]
 Description=NeoLabs private health ingestion
