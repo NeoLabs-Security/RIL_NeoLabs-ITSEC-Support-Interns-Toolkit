@@ -1,3 +1,5 @@
+> **Endpoint revision pending mentor release:** Read [ENDPOINT_RESPONSE.md](ENDPOINT_RESPONSE.md). The earlier offline scope below is historical until the independently administered live exercise and defensive validation are confirmed. Do not assume live access is available.
+
 # Operation Silent Signal — IT Security Support operational manual
 Final week: 14–18 December 2026. Mentor confirms release and deadline.
 ## Access and daily routine
