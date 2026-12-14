@@ -17,7 +17,7 @@ def public_key(raw):
 def create_app():
     app=Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"]=4096
-    config=json.loads(Path("/etc/neolabs-portal/enrollment.json").read_text())
+    config=json.loads(Path("/opt/neolabs-portal/enrollment.json").read_text())
     if set(config)!={"soc","portal"}: raise RuntimeError("Invalid enrollment configuration")
     for role,v in config.items():
         if set(v)!={"host","host_key"} or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.-]{0,252}",v["host"]): raise RuntimeError("Invalid host")
