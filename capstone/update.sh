@@ -9,10 +9,10 @@ systemctl is-active --quiet neolabs-portal
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 chmod 755 "$stage"
-for f in portal.py manage.py test_portal.py health.py test_health.py import_health.py provision.py test_provision.py; do install -m 0644 "$f" "$stage/$f"; done
-(cd "$stage" && sudo -n -u neolabs-portal /opt/neolabs-portal/venv/bin/python -B -m unittest -v test_portal test_health test_provision)
+for f in portal.py manage.py test_portal.py health.py test_health.py import_health.py provision.py test_provision.py accept-rehearsal.py test_rehearsal.py; do install -m 0644 "$f" "$stage/$f"; done
+(cd "$stage" && sudo -n -u neolabs-portal /opt/neolabs-portal/venv/bin/python -B -m unittest -v test_portal test_health test_provision test_rehearsal)
 # Preserve existing database, secrets, TLS certificates and service configuration.
-for f in portal.py manage.py test_portal.py health.py test_health.py import_health.py provision.py test_provision.py; do sudo -n install -o root -g root -m 0644 "$stage/$f" "/opt/neolabs-portal/$f"; done
+for f in portal.py manage.py test_portal.py health.py test_health.py import_health.py provision.py test_provision.py accept-rehearsal.py test_rehearsal.py; do sudo -n install -o root -g root -m 0644 "$stage/$f" "/opt/neolabs-portal/$f"; done
 sudo -n systemctl restart neolabs-portal
 for i in $(seq 1 15); do
   if sudo -n curl -fsS --cacert /var/lib/neolabs-portal/tls.crt https://localhost:8443/login >/dev/null 2>&1; then break; fi
