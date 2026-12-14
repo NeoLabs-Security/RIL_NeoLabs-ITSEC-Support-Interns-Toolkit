@@ -1,0 +1,13 @@
+# Phase 9–10 — evidence handoffs and bounded maintenance
+## Mentor release
+Update IT Operations with bash capstone/update.sh after pulling the capstone branch. Existing account database, TLS and secrets are preserved. Tests cover role checks, duplicate fixture submission, mentor publication and diagnostic capture. Verify enrollment and certificate SSH services separately. Do not release until tests pass.
+## Red to SOC
+Red submits exact JSON from the fixture generator plus mentor-only notes; the server validates schema, derives objective and rejects duplicate event IDs. Mentor reviews using View structured evidence then Publish synthetic evidence to SOC. SOC sees only structured synthetic record and fixture:UUID; no private notes. Keep these references separate from alert:ID. Publication is not evidence of actual activity.
+## IT Support
+In an active case click Capture current imported health observations; click Diagnostic records (JSON) and retain diag:UUID. Record timestamps, unknown/stale/degraded statuses and limitations. These are samples, not live host commands. Ask mentor to collect fresh observations when required. Only IT Support can capture; SOC and mentor can review. Red cannot view case data.
+## Approved containment
+For the disposable FIM rehearsal only, IT Support proposes the exact probe, mentor approves through the portal, then mentor runs the VCC local helper after verifying the case UUID and artifact. On VCC: sudo -n python3 capstone/probe-maintenance.py inspect EXACT_FILENAME --case CASE_UUID ; after approval use quarantine instead of inspect. Capture maintenance:UUID and SHA256; restore is available only if approved. This helper is not connected to the portal or a remote runner; no arbitrary file paths, no business files, no general shell access. It validates a root-owned probe name/content and preserves its bytes. The mentor must manually confirm the approval before executing. IT Support records actual action and fresh diagnostics, SOC verifies native FIM deletion alert after approval, then IT closes. Follow PHASE7_REHEARSAL.md for acceptance evidence. A quarantine move may need time to generate FIM deletion; verify it instead of assuming it.
+## Health collection
+Use collect-health.sh on the mentor workstation with verified existing SSH aliases, never student credentials. Test a manual run before scheduling every five minutes. Stale snapshots remain stale. Do not claim live recovery from a historical observation.
+## Scope
+No live Sliver C2, remote execution or automatic quarantine through the browser. The portal records and samples existing data; mentor executes only the bounded local maintenance action. 
