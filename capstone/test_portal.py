@@ -25,6 +25,16 @@ class PortalTests(unittest.TestCase):
         self.assertEqual(self.c.post("/cases",data=dict(csrf=self.csrf(),title="x",evidence="x")).status_code,403)
         revoke(self.path,"red-one")
         self.assertEqual(self.c.get("/").status_code,302)
+    def test_offline_report(self):
+        self.login("red")
+        self.assertEqual(self.c.post("/exercise-reports",data=dict(csrf=self.csrf(),objective="A99",evidence="x")).status_code,400)
+        self.assertEqual(self.c.post("/exercise-reports",data=dict(csrf=self.csrf(),objective="A01",evidence="offline-evidence-123")).status_code,302)
+        self.assertIn(b"offline-evidence-123",self.c.get("/").data)
+        self.logout(); self.login("soc")
+        self.assertNotIn(b"offline-evidence-123",self.c.get("/").data)
+        self.assertEqual(self.c.post("/exercise-reports",data=dict(csrf=self.csrf(),objective="A01",evidence="x")).status_code,403)
+        self.logout(); self.login("mentor")
+        self.assertIn(b"offline-evidence-123",self.c.get("/").data)
     def test_workflow(self):
         self.login("soc")
         self.assertEqual(self.c.post("/cases",data=dict(title="x",evidence="x")).status_code,403)
