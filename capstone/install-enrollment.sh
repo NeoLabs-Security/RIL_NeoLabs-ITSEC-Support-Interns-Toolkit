@@ -40,10 +40,7 @@ def key(p):
     return " ".join(v[:2])
 Path(sys.argv[4]).write_text(json.dumps({"portal":{"host":sys.argv[1],"host_key":key("/etc/ssh/ssh_host_ed25519_key.pub")},"soc":{"host":sys.argv[2],"host_key":key(sys.argv[3])}}))
 PY
-sudo -n install -o root -g neolabs-portal -m 0640 "$stage/config" /etc/neolabs-portal/enrollment.json
-# Existing config directory is root-only; grant service group traversal, not listing.
-sudo -n chgrp neolabs-portal /etc/neolabs-portal
-sudo -n chmod 0710 /etc/neolabs-portal
+sudo -n install -o root -g neolabs-portal -m 0640 "$stage/config" /opt/neolabs-portal/enrollment.json
 sudo -n install -o root -g root -m 0644 enrollment.py /opt/neolabs-portal/enrollment.py
 sudo -n tee /etc/systemd/system/neolabs-enrollment.service >/dev/null <<'UNIT'
 [Unit]
@@ -70,10 +67,10 @@ sudo -n systemctl daemon-reload
 sudo -n systemctl enable neolabs-enrollment
 sudo -n systemctl restart neolabs-enrollment
 for i in $(seq 1 15); do
-  if sudo -n curl -fsS --noproxy '*' --cacert "$state/tls.crt" --resolve "$portal:8444:127.0.0.1" "https://$portal:8444/health"; then echo; break; fi
+  if sudo -n curl -fsS --noproxy '*' --cacert "$state/tls.crt" --connect-to "$portal:8444:127.0.0.1:8444" "https://$portal:8444/health"; then echo; break; fi
   sleep 2
 done
-sudo -n curl -fsS --noproxy '*' --cacert "$state/tls.crt" --resolve "$portal:8444:127.0.0.1" "https://$portal:8444/health" >/dev/null
+sudo -n curl -fsS --noproxy '*' --cacert "$state/tls.crt" --connect-to "$portal:8444:127.0.0.1:8444" "https://$portal:8444/health" >/dev/null
 mkdir -p "$HOME/.neolabs-capstone"; chmod 700 "$HOME/.neolabs-capstone"
 for f in soc_ca.pub portal_ca.pub tls.crt; do
   sudo -n install -o "$(id -un)" -g "$(id -gn)" -m 0644 "$state/$f" "$HOME/.neolabs-capstone/$f"
