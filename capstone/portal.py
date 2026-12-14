@@ -21,6 +21,7 @@ def initialize(path):
         CREATE TABLE IF NOT EXISTS cases(id TEXT PRIMARY KEY,title TEXT NOT NULL,state TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS history(seq INTEGER PRIMARY KEY,case_id TEXT NOT NULL REFERENCES cases(id),state TEXT NOT NULL,actor TEXT NOT NULL,evidence TEXT NOT NULL,at TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS security_events(seq INTEGER PRIMARY KEY,actor TEXT NOT NULL,event TEXT NOT NULL,at TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS exercise_reports(id TEXT PRIMARY KEY,actor TEXT NOT NULL,objective TEXT NOT NULL,mode TEXT NOT NULL,evidence TEXT NOT NULL,at TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS attempts(key TEXT PRIMARY KEY,n INTEGER NOT NULL,until INTEGER NOT NULL);
         """)
 def account(path, username, role, password):
@@ -100,7 +101,21 @@ def create_app():
         cases=[]
         if role!="red":
             with db() as d: cases=[dict(x) for x in d.execute("SELECT * FROM cases ORDER BY rowid DESC LIMIT 200")]
-        return render_template_string(HOME,role=role,user=g.user["username"],csrf=token(),cases=cases,nexts=NEXT,health=load_health(path) if role in ("soc","itops","mentor") else [])
+        reports=[]
+        if role in ("red","mentor"):
+            with db() as d:
+                if role=="red": reports=[dict(x) for x in d.execute("SELECT * FROM exercise_reports WHERE actor=? ORDER BY rowid DESC LIMIT 100",(g.user["username"],))]
+                else: reports=[dict(x) for x in d.execute("SELECT * FROM exercise_reports ORDER BY rowid DESC LIMIT 200")]
+        return render_template_string(HOME,reports=reports,role=role,user=g.user["username"],csrf=token(),cases=cases,nexts=NEXT,health=load_health(path) if role in ("soc","itops","mentor") else [])
+    @app.post("/exercise-reports")
+    def report():
+        require("red"); csrf()
+        objective=request.form.get("objective","")
+        evidence=request.form.get("evidence","").strip()
+        if not re.fullmatch(r"A(0[1-9]|10)",objective) or not 1<=len(evidence)<=2000: abort(400)
+        with db() as d:
+            d.execute("INSERT INTO exercise_reports VALUES(?,?,?,?,?,?)",(str(uuid.uuid4()),g.user["username"],objective,"offline_fixture",evidence,now()))
+        return redirect(url_for("home"))
     @app.post("/cases")
     def open_case():
         require("soc"); csrf()
@@ -141,8 +156,8 @@ def create_app():
 STYLE="<style>body{font:16px system-ui;max-width:860px;margin:3rem auto;padding:0 1rem;background:#f5f7fa;color:#172335}section,article{background:white;border:1px solid #d8dee7;padding:1rem;margin:1rem 0;border-radius:8px}label,input,textarea{display:block;margin:.5rem 0}input,textarea{box-sizing:border-box;width:100%;padding:.6rem}button{padding:.6rem 1rem}small{color:#536274}</style>"
 LOGIN=STYLE+"""<title>NeoLabs login</title><h1>Operation Silent Signal</h1><section><h2>Individual sign-in</h2><p>{{error}}</p><form method=post><input type=hidden name=csrf value="{{csrf}}"><label>Username<input name=username autocomplete=username required></label><label>Password<input type=password name=password autocomplete=current-password required></label><button>Sign in</button></form></section>"""
 HOME=STYLE+"""<title>NeoLabs incident centre</title><h1>Operation Silent Signal</h1><p>{{user}} · {{role}}</p><form action="/logout" method=post><input type=hidden name=csrf value="{{csrf}}"><button>Sign out</button></form>
-{% if role == 'red' %}<section><h2>Exercise access</h2><p>Offline exercise materials only. No live C2 credentials or target access are issued here.</p></section>{% else %}
+{% if role == 'red' %}<section><h2>Exercise access</h2><p>Offline exercise materials only. No live C2 credentials or target access are issued here.</p><form method=post action="/exercise-reports"><input type=hidden name=csrf value="{{csrf}}"><label>Objective<select name=objective>{% for i in range(1,11) %}<option>A{{'%02d'|format(i)}}</option>{% endfor %}</select></label><label>Offline evidence reference and explanation<textarea name=evidence maxlength=2000 required></textarea></label><button>Submit offline exercise evidence</button></form></section>{% else %}
 <section><h2>Infrastructure health</h2><p>Mentor-imported snapshots; not live remote monitoring. Stale after 15 minutes.</p>{% for h in health %}<article><strong>{{h.role}} — {{h.status}}</strong>{% if h.observed_at %}<p>Observed: {{h.observed_at}} UTC | Age: {{h.age_seconds}}s</p><p>Free disk: {{h.disk_free_gib}} GiB | RAM available: {{h.memory_available_mib}} / {{h.memory_total_mib}} MiB</p>{% for name,active in h.services.items() %}<p>{{name}}: {{"active" if active else "inactive"}}</p>{% endfor %}{% endif %}</article>{% endfor %}</section><h2>Incident queue</h2><p>State changes document approved work; this portal never executes host commands.</p>
 {% if role == 'soc' %}<section><form action="/cases" method=post><input type=hidden name=csrf value="{{csrf}}"><label>Incident title<input name=title maxlength=200 required></label><label>Evidence reference<textarea name=evidence maxlength=2000 required></textarea></label><button>Escalate to IT Support</button></form></section>{% endif %}
 {% for c in cases %}<article><h3>{{c.title}}</h3><p>{{c.state}}</p><a href="/cases/{{c.id}}">Evidence and history (JSON)</a>
-{% if c.state in nexts and nexts[c.state][1]==role %}<form method=post action="/cases/{{c.id}}/advance"><input type=hidden name=csrf value="{{csrf}}"><input type=hidden name=state value="{{nexts[c.state][0]}}"><label>Evidence / approval reference<textarea name=evidence required maxlength=2000></textarea></label><button>Record {{nexts[c.state][0]}}</button></form>{% endif %}</article>{% else %}<p>No incidents yet.</p>{% endfor %}{% endif %}"""
+{% if c.state in nexts and nexts[c.state][1]==role %}<form method=post action="/cases/{{c.id}}/advance"><input type=hidden name=csrf value="{{csrf}}"><input type=hidden name=state value="{{nexts[c.state][0]}}"><label>Evidence / approval reference<textarea name=evidence required maxlength=2000></textarea></label><button>Record {{nexts[c.state][0]}}</button></form>{% endif %}</article>{% else %}<p>No incidents yet.</p>{% endfor %}{% endif %}{% if role in ('red','mentor') %}<section><h2>Offline exercise submissions</h2><p>Not live attack or detection evidence.</p>{% for r in reports %}<article><strong>{{r.objective}} · {{r.actor}}</strong><p>{{r.at}} · {{r.mode}}</p><p>{{r.evidence}}</p></article>{% else %}<p>No submissions yet.</p>{% endfor %}</section>{% endif %}"""
