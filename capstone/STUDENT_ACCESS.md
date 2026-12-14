@@ -1,0 +1,8 @@
+# Student access — mentor release gate
+This capstone uses native application accounts, not AWS IAM. Keep existing loopback bindings. Students must connect using a mentor-approved private network or individually authenticated forwarding-only SSH service. Do not distribute mentor SSH keys or expose Wazuh indexer, manager API, PostgreSQL, Docker or the target's administration ports.
+
+If using the optional dedicated tunnel service, supply one student-generated OpenSSH ed25519 PUBLIC key per line, with its assigned username as the third field (no options). Keep the list outside the repository. The service runs separately on TCP 2222 and permits forwarding only to the local application endpoint. The existing administrative SSH daemon is unchanged. Restrict inbound 2222 in AWS to approved student source CIDRs; do not open to 0.0.0.0/0. Verify host fingerprint through a trusted channel. No private student keys are needed by the mentor. Replacing the authorized-key file revokes omitted keys for new connections; terminate existing sessions at closeout. Do not grant student shell access.
+
+Do not release until a non-admin test account can connect, sign in, and access only its assigned role. Verify TLS certificates or provide trusted TLS before credential entry. Keep all passwords and key rosters private.
+
+Portal transport: ssh -N -p 2222 -L 8443:127.0.0.1:8443 neolabs-tunnel@ITOPS_HOST using your own key. Open https://localhost:8443; verify certificate with mentor. Test no shell, no forwarding to other destinations, correct portal role and rejected unauthorized actions. Stop the dedicated service at closeout. SOC interns also need a portal account to escalate incidents. Red interns may submit offline reports only.
